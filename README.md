@@ -67,7 +67,7 @@ sequenceDiagram
     R->>F: How to reach the host
     F->>R: How to reach me
     R->>H: How to reach the friend
-    H<<->>F: Direct connection, the game starts
+    H->>F: Direct connection, the game starts
 ```
 
 Once they are connected, the game's data goes straight between the PCs and not through the service. That keeps delay low, and costs almost nothing to run. On the same Wi-Fi none of this is needed: the game asks the network who is hosting and shows a list.
