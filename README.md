@@ -1,6 +1,6 @@
 # Blackbriar
 
-A war game with fighter jets and soldiers for Windows, made with Godot 4.8. Fly a 16-mission story, or fight friends over the internet or the same Wi-Fi.
+**A game by Biruh Alemayehu.** A war game with fighter jets and soldiers for Windows, made with Godot 4.8. Fly a 16-mission story, or fight friends over the internet or the same Wi-Fi.
 
 ![A chase through the canyon](pictures/chase_90.jpg)
 
