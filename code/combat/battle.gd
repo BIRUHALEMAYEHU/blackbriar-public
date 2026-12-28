@@ -211,7 +211,7 @@ func start_battle(new_level: int) -> void:
 	_begin("battle", new_level)
 	left = {1: SIDE_JETS, 2: SIDE_JETS}
 	for i in 5:
-		_add_bot(1 if i < 2 else 2, ["Falcon", "Magpie", "Viper", "Raven", "Hornet"][i], 1 if i < 2 else new_level, ["f16", "f15"][i] if i < 2 else "su27")
+		_add_bot(1 if i < 2 else 2, ["Falcon", "Magpie", "Viper", "Raven", "Hornet"][i], 1 if i < 2 else new_level, ["f16", "f15", "su27", "mig29", "su27"][i])
 	message.emit("Air battle: shoot down all %d enemies" % SIDE_JETS)
 
 
@@ -727,7 +727,7 @@ func _smoke(jet: Jet) -> void:
 
 ## White smoke behind an air show move.
 func _show_smoke(jet: Jet) -> void:
-	if jet.fm.stunt and not jet.fm.crashed:
+	if (jet.fm.stunt or jet.fm.boost > 0.6) and jet.active and not jet.fm.crashed:
 		effects.trail(jet.fm, jet.fm.pos + jet.fm.basis * Vector3(0, 0, 6.0 * jet.kind.size.z), Color(0.92, 0.93, 0.96, 0.62), 4.5, 1.6, 6.5, 6.0)
 	else:
 		effects.end_trail(jet.fm)

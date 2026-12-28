@@ -14,7 +14,7 @@ signal interrupted                     # the line to the host was lost; we are t
 signal left(reason: String)
 
 const PORT := 7777
-const VERSION := 8                     # both PCs must have the same
+const VERSION := 9                     # both PCs must have the same
 const MAX_PLAYERS := 8
 const SEND_EVERY := 1.0 / 30.0
 const WIN_AT := 10
@@ -184,7 +184,7 @@ func _start_hosting(peer: MultiplayerPeer) -> void:
 
 func _add_bots() -> void:
 	for i in mini(_bots_wanted, BOT_NAMES.size()):
-		_add_to_roster(-1 - i, BOT_NAMES[i], true)
+		_add_to_roster(-1 - i, BOT_NAMES[i], true, "su27" if i % 2 == 0 else "mig29")
 		roster[-1 - i].level = level
 
 

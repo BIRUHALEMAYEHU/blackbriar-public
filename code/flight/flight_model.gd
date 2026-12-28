@@ -73,6 +73,16 @@ var ground: Callable
 var stunt: Stunt                      # an air show move that flies the jet for a moment
 var _time := 0.0
 
+# --- The supersonic boost: far more push than a real engine has, at any height, until it gets too hot ---
+const BOOST_PUSH := 30.0              # m/s² to spare while speeding up
+const BOOST_SECONDS := 30.0           # from cold to too hot
+const COOL_SECONDS := 20.0
+var dash := 0.0                       # m/s it can reach low down with the boost, 0 for jets without one
+var boost_wish := false
+var boost := 0.0                      # 0 off, 1 full
+var boost_heat := 0.0                 # at 1 it cuts out
+var too_hot := false                  # must cool down to a third before it works again
+
 
 ## Become one of the aircraft in JetKind.
 func apply(k: Dictionary) -> void:
@@ -92,6 +102,7 @@ func apply(k: Dictionary) -> void:
 	wave_start = k.wave
 	wave_drag = k.get("wave_drag", 0.030)
 	ram = k.get("ram", 0.2)
+	dash = k.get("dash", 0.0) / 3.6
 
 
 static func air_density(h: float) -> float:
@@ -124,6 +135,35 @@ func _bite() -> float:
 ## How the flight path is being bent right now, in metres per second squared.
 func turn_push() -> Vector3:
 	return (basis.y * g_load - Vector3.UP) * G
+
+
+func can_boost() -> bool:
+	return dash > 0.0 and not too_hot and not on_ground and stunt == null and gear < 0.05 and not airbrake and speed > 110.0 and power > 0.97 and afterburner()
+
+
+## As fast as the boost can take it here. Thin air lets it go faster still.
+func boost_top() -> float:
+	return dash * (1.0 + 0.2 * (1.0 - air_density(pos.y) / 1.225))
+
+
+## It carries the drag of flying straight and adds a strong push, both fading out at the top speed.
+## The drag of turning is not carried, so hard turns still cost speed.
+func _boost_push(qs: float, push: float) -> float:
+	if boost <= 0.0:
+		return 0.0
+	var spare := boost_top() - speed
+	var carried := maxf(drag_coefficient(0.0, 0.0, mach) * qs - push, 0.0) * clampf(1.0 + spare / 20.0, 0.0, 1.0)
+	return boost * thrust_factor * (carried + mass() * clampf(spare * 0.4, 0.0, BOOST_PUSH))
+
+
+func _run_boost(dt: float) -> void:
+	var going := boost_wish and can_boost()
+	boost = move_toward(boost, 1.0 if going else 0.0, dt * (1.6 if going else 2.5))
+	boost_heat = clampf(boost_heat + (dt / BOOST_SECONDS if going else -dt / COOL_SECONDS), 0.0, 1.0)
+	if boost_heat >= 1.0:
+		too_hot = true
+	elif boost_heat < 0.34:
+		too_hot = false
 
 
 ## Speed the airspeed dial shows: how hard the air pushes, not speed over ground.
@@ -165,6 +205,10 @@ func thrust() -> float:
 
 func spawn(p: Vector3, heading: float, v: float, start_on_ground := false) -> void:
 	stunt = null
+	boost_wish = false
+	boost = 0.0
+	boost_heat = 0.0
+	too_hot = false
 	pos = p
 	basis = Basis(Vector3.UP, heading)
 	vel = -basis.z * v
@@ -208,6 +252,7 @@ func step(dt: float) -> void:
 	alpha = atan2(-local.y, -local.z)
 	beta = asin(clampf(local.x, -1.0, 1.0))
 	mach = speed / sound_speed(pos.y)
+	_run_boost(dt)
 	if stunt:
 		stunt.fly(self, dt)
 		fuel = maxf(fuel - (_fuel_flow(thrust() * thrust_factor) + fuel_leak) * dt, 0.0)
@@ -224,7 +269,8 @@ func step(dt: float) -> void:
 	var cd := drag_coefficient(alpha, cl, mach) + extra_drag
 	var lift_dir := basis.x.cross(dir).normalized()
 	var push := thrust() * thrust_factor
-	var force := lift_dir * cl * _bite() * qs - dir * cd * qs - basis.x * beta * qs - basis.z * push
+	var extra := _boost_push(qs, push)
+	var force := lift_dir * cl * _bite() * qs - dir * cd * qs - basis.x * beta * qs - basis.z * (push + extra)
 	var acc := force / m
 	g_load = acc.dot(basis.y)
 	if on_ground:
@@ -249,7 +295,7 @@ func _fuel_flow(push: float) -> float:
 	if fuel <= 0.0:
 		return 0.0
 	var k := clampf((power - AB_DETENT) / (1.0 - AB_DETENT), 0.0, 1.0) if thrust_ab > thrust_mil else 0.0
-	return 0.08 + push * lerpf(2.07e-5, 5.5e-5, k)
+	return 0.08 + push * lerpf(2.07e-5, 5.5e-5, k) * (1.0 + boost)
 
 
 ## Fly-by-wire: the stick asks for G, roll rate and sideslip, and the jet
@@ -348,6 +394,7 @@ func _crash(why: String) -> void:
 	stunt = null
 	crashed = true
 	crash_reason = why
+	boost = 0.0
 	vel = Vector3.ZERO
 	omega = Vector3.ZERO
 	power = 0.0

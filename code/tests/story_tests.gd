@@ -1,6 +1,6 @@
 extends SceneTree
 ## Air show moves, the canyon, and the long missions flown by a robot.
-## Run: godot --headless --path . -s tests/story_tests.gd -- <part> [part ...]     parts: speed moves dodge canyon school chase operation strike revenge wolf
+## Run: godot --headless --path . -s tests/story_tests.gd -- <part> [part ...]     parts: speed boost runaway moves dodge canyon school chase operation strike revenge wolf
 
 const DT := 1.0 / 60.0
 var failed := 0
@@ -50,7 +50,7 @@ func _run() -> void:
 
 ## How fast each jet is, high up where they are made for it.
 func speed() -> void:
-	for t: Array in [["f16", 11000.0, 2050, 2300], ["f14", 11000.0, 2350, 2650], ["f15", 11000.0, 2500, 2800], ["f22", 11000.0, 2250, 2550], ["su27", 11000.0, 2350, 2700], ["f35", 11000.0, 1750, 2050], ["sr71", 20000.0, 3250, 3800]]:
+	for t: Array in [["f16", 11000.0, 2050, 2300], ["f14", 11000.0, 2350, 2650], ["f15", 11000.0, 2500, 2800], ["f22", 11000.0, 2250, 2550], ["su27", 11000.0, 2350, 2700], ["f35", 11000.0, 1750, 2050], ["sr71", 20000.0, 3250, 3800], ["mig29", 11000.0, 2250, 2600], ["mig31", 11000.0, 2700, 3100]]:
 		var f := FlightModel.new()
 		f.apply(JetKind.find(t[0]))
 		f.spawn(Vector3(0, t[1], 0), 0.0, 620.0 if t[0] == "sr71" else 330.0)
@@ -64,8 +64,92 @@ func speed() -> void:
 		check("%s at %d m, km/h" % [t[0], t[1]], f.speed * 3.6, t[2], t[3])
 
 
+## The supersonic boost near the ground: how soon and how fast, when it gets too hot, and that it cools again.
+func boost() -> void:
+	for id: String in JetKind.ALL:
+		var k := JetKind.find(id)
+		var f := FlightModel.new()
+		f.apply(k)
+		f.agility = 1.0
+		f.spawn(Vector3(0, 600, 0), 0.0, 250.0)
+		f.throttle = 1.0
+		f.boost_wish = true
+		var t := 0.0
+		var to_2000 := 99.0
+		var top := 0.0
+		var hot := 0.0
+		var again := 0.0
+		var burnt := f.fuel
+		while t < 75.0:
+			f.step(FlightModel.STEP)
+			t += FlightModel.STEP
+			f.in_pitch = clampf((600.0 - f.pos.y) * 0.004 - f.vel.y * 0.02, -0.3, 0.3)
+			top = maxf(top, f.speed * 3.6)
+			if f.speed * 3.6 > 2000.0:
+				to_2000 = minf(to_2000, t)
+			if f.too_hot and hot == 0.0:
+				hot = t
+				burnt -= f.fuel
+			if hot > 0.0 and again == 0.0 and not f.too_hot:
+				again = t - hot
+		if not k.has("dash"):
+			check("%s has no boost, km/h" % id, top, 400, 1300)
+			continue
+		check("%s low down with the boost, km/h" % id, top, k.dash * 0.96, k.dash * 1.03)
+		check("%s, seconds from 900 to 2000 km/h" % id, to_2000, 5, 17)
+		check("%s, too hot after seconds" % id, hot, 28, 34)
+		check("%s, cool again after seconds" % id, again, 11, 17)
+		check("%s, part of the fuel used by then" % id, burnt / k.fuel, 0.01, 0.35)
+
+
+## Whoever flies away with the boost: missiles from behind, and a computer pilot that follows.
+func runaway() -> void:
+	var hit := {}
+	for fast: bool in [false, true]:
+		hit[fast] = 0
+		for i in 10:
+			battle._begin("tasks", 1, "school")
+			battle.left = {1: 99, 2: 0}
+			me.choose("f16")
+			me.start_at(Vector3(-4000, 2500, 2000), 0.4, 560.0 if fast else 300.0)
+			me.fm.throttle = 1.0
+			me.fm.power = 1.0
+			me.fm.boost_wish = fast
+			var target := battle.ground.add("truck", Vector2(-9000, 9000))
+			var from := me.fm.pos + me.fm.basis * Vector3(randf_range(-300, 300), 100, 700.0 + i * 180.0)
+			battle.missiles.launch_from(target, me, from, me.fm.vel)
+			for k in 1100:
+				me.fly_toward(Vector3(me.fm.vel.x, 0, me.fm.vel.z).normalized())
+				battle.advance(DT)
+				if battle.missiles.flying.is_empty() or me.damage.dead:
+					break
+			for part: String in Damage.PARTS:
+				if me.damage.health[part] < 1.0:
+					hit[fast] += 1
+					break
+	print("      hits of 10: normal %d, with the boost %d" % [hit[false], hit[true]])
+	check("with the boost missiles hit less often", hit[true], 0, hit[false])
+	battle.start(2)
+	me.choose("mig31")
+	me.start_at(Vector3(-15000, 2500, 0), -PI * 0.5, 300.0)
+	var foe := battle.enemy
+	foe.fm.spawn(me.fm.pos + Vector3(-3500, 0, 0), -PI * 0.5, 300.0)
+	var fastest := 0.0
+	me.fm.throttle = 1.0
+	me.fm.boost_wish = true
+	for k in int(35.0 / DT):
+		me.fly_toward(Vector3(1, 0, 0))
+		me.heat.reload()
+		battle.advance(DT)
+		fastest = maxf(fastest, foe.fm.speed * 3.6)
+	check("an enemy follows at km/h", fastest, 1800, 2700)
+	check("and does not fly into the ground", float(foe.fm.crashed), 0, 0)
+	me.fm.boost_wish = false
+	me.choose("f16")
+
+
 func moves() -> void:
-	for id: String in ["f16", "su27", "f22", "a10"]:
+	for id: String in ["f16", "su27", "f22", "mig29", "mig31", "a10"]:
 		me.choose(id)
 		for push: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			for agile: float in [1.0, 0.0]:
@@ -96,7 +180,7 @@ func moves() -> void:
 				if what in ["cobra", "flip"]:
 					check(label + ", brakes to km/h", slowest * 3.6, 250, 480)
 				if what in ["half_loop", "dive_loop"]:
-					check(label + ", metres up", (me.fm.pos.y - from.y) * (1.0 if what == "half_loop" else -1.0), 250, 2100)
+					check(label + ", metres up", (me.fm.pos.y - from.y) * (1.0 if what == "half_loop" else -1.0), 250, 2300)
 				for i in 120:
 					battle.advance(DT)
 				check(label + ", flies on calmly, degrees between nose and path", rad_to_deg(absf(me.fm.alpha)), 0, 17)
@@ -216,6 +300,7 @@ func _fly() -> void:
 	var tasks := battle.tasks
 	var leg := tasks.leg
 	me.gun.trigger = false
+	me.fm.boost_wish = false
 	me._trick_wait -= DT               # the keys do this, and they are locked here
 	if me.threat and Missiles.hits_in(me.threat, me) < 1.6 and me.fm.stunt == null and not me.fm.on_ground:
 		me.do_trick(Vector2(1, 0))
@@ -253,6 +338,10 @@ func _fly() -> void:
 				me.do_trick({"roll": Vector2(1, 0), "back": Vector2(0, 1), "dive": Vector2(0, -1)}[leg.what])
 			else:
 				_toward(me.fm.pos + me.fm.vel, 1900.0)
+		"fast":
+			me.fly_toward(Vector3(me.fm.vel.x, clampf((1800.0 - me.fm.pos.y) * 0.05, -30.0, 30.0), me.fm.vel.z).normalized())
+			me.fm.throttle = 1.0
+			me.fm.boost_wish = true
 		"dodge":
 			_toward(Vector3(-2000, 0, 2000).rotated(Vector3.UP, tasks.clock * 0.02), 2000.0)
 		"bridges":

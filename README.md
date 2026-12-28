@@ -21,7 +21,8 @@ I wanted a game that feels real to fly but doesn't need a manual, and that runs 
 
 What I like most is what happens when things go wrong. In most flying games, getting shot down is the end. Here you come down by parachute behind enemy lines, pick up a rifle, and hold out until the helicopter reaches you. Then you get another jet and carry on.
 
-- **Nine jets**, from the slow and tough A-10 to the SR-71, which passes 3,300 km/h
+- **Eleven jets**, from the slow and tough A-10 to the MiG-31 and the SR-71
+- **A supersonic boost** that takes most of them past 2,000 km/h, even near the ground, until the engine gets too hot
 - **A story that keeps going:** win a mission and the next one begins, in the air or on foot
 - **A 29 km canyon** to chase enemies through, with bridges to fly under
 - **Air show moves** that shake off missiles: barrel rolls, a cobra, a backflip

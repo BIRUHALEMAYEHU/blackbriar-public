@@ -39,7 +39,7 @@ static func pack(jet: Jet, life: int, when: int) -> PackedByteArray:
 	b.put_64(when - int(jet._left_over * 1e6))
 	b.put_u8(life % 256)
 	var flags := 0
-	var bits := [fm.crashed, jet.damage.dead, jet.damage.on_fire, jet.gun.firing, fm.on_ground, fm.gear_down, fm.airbrake]
+	var bits := [fm.crashed, jet.damage.dead, jet.damage.on_fire, jet.gun.firing, fm.on_ground, fm.gear_down, fm.airbrake, fm.boost > 0.5]
 	for i in bits.size():
 		if bits[i]:
 			flags |= 1 << i
@@ -113,6 +113,7 @@ func receive(data: PackedByteArray) -> void:
 	fm.on_ground = flags & 16 != 0
 	fm.gear_down = flags & 32 != 0
 	fm.airbrake = flags & 64 != 0
+	fm.boost = 1.0 if flags & 128 else 0.0
 
 	var crashed := flags & 1 != 0
 	if fresh:

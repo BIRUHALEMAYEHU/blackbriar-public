@@ -96,6 +96,7 @@ static func heat(fm: FlightModel, from: Vector3) -> float:
 	var glow := lerpf(0.35, 1.0, clampf(fm.power / FlightModel.AB_DETENT, 0.0, 1.0))
 	if fm.afterburner():
 		glow += 2.0 * clampf((fm.power - FlightModel.AB_DETENT) / (1.0 - FlightModel.AB_DETENT), 0.0, 1.0)
+	glow += 1.5 * fm.boost
 	if fm.thrust_factor <= 0.0:
 		glow = 0.15
 	var behind := (from - fm.pos).normalized().dot(fm.basis.z)

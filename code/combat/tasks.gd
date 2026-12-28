@@ -138,7 +138,7 @@ func _add_foe(i: int) -> void:
 	jet.team = 2
 	jet.pilot_name = leg.get("names", ["Viper", "Raven", "Hornet", "Jackal", "Cobra"])[i]
 	jet.brain = CanyonPilot.new() if deep else BotPilot.new()
-	jet.build(island, true, "su27")
+	jet.build(island, true, "mig29" if i % 2 == 1 and not leg.get("ace", false) else "su27")
 	jet.load_lightly()
 	jet.set_meta("skill", battle.level)
 	battle.add_jet(jet)
@@ -258,6 +258,12 @@ func _do_trick(_dt: float, _me: PlayerJet) -> bool:
 	return count >= leg.get("times", 1)
 
 
+func _do_fast(_dt: float, me: PlayerJet) -> bool:
+	var fm := me.fm
+	note = "Too hot. Let it cool, then hold Shift again" if fm.too_hot else "Keep holding Shift!  %d of %d km/h" % [roundi(fm.speed * 3.6), roundi(FAST)] if fm.boost > 0.0 else "Hold Shift. At full throttle keep holding it: the boost starts"
+	return fm.speed * 3.6 >= FAST
+
+
 ## Called when you begin an air show move.
 func moved(what: String) -> void:
 	if leg.get("moves", false) and (leg.what == "roll" and what == "BARREL ROLL" or leg.what == "dive" and what == "DIVE LOOP" or leg.what == "back" and not what in ["BARREL ROLL", "DIVE LOOP"]):
@@ -363,16 +369,20 @@ func _do_home(_dt: float, me: PlayerJet) -> bool:
 
 # --- the missions ---
 
+const FAST := 1900.0                   # km/h
 const OVER_TOWN := Vector3(-5000, 1300, 2600)
 
 func school() -> Array:
-	return [
+	var list := [
 		{"title": "Barrel roll", "kind": "trick", "moves": true, "what": "roll", "times": 2, "from": OVER_TOWN, "heading": -1.2, "say": "school_1", "cheer": "That is a barrel roll"},
 		{"title": "The special move of your jet", "kind": "trick", "moves": true, "what": "back", "from": OVER_TOWN, "heading": -1.2, "say": "school_2", "cheer": "Beautiful!"},
 		{"title": "Dive loop", "kind": "trick", "moves": true, "what": "dive", "from": OVER_TOWN, "heading": -1.2, "say": "school_3", "cheer": "You turned around in seconds"},
 		{"title": "Throw off three missiles", "kind": "dodge", "times": 3, "from": OVER_TOWN + Vector3(0, 500, 0), "heading": -1.2, "say": "school_4", "cheer": "They cannot touch you"},
 		{"title": "Fly under two bridges", "kind": "bridges", "times": 2, "canyon": [12000.0, 1.0], "say": "school_5", "cheer": "What a show!", "end": "You are ready for the real thing"},
 	]
+	if battle.player.fm.dash > 0.0:
+		list.push_front({"title": "Break the speed of sound", "kind": "fast", "from": OVER_TOWN + Vector3(0, 700, 0), "heading": -1.2, "say": "school_6", "cheer": "Faster than a bullet from a pistol! Now ease off with Ctrl"})
+	return list
 
 
 func _canyon_guns() -> void:

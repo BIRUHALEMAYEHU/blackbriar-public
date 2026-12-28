@@ -56,6 +56,7 @@ func fly(fm: FlightModel, foe: FlightModel, ground: Callable, dt: float) -> void
 	trigger = false
 	want_missile = false
 	want_flares = false
+	fm.boost_wish = false
 	if ace and _show_off(fm, foe, dt):
 		return
 	var want := _choose(fm, foe, dt)
@@ -184,6 +185,10 @@ func _choose(fm: FlightModel, foe: FlightModel, dt: float) -> Vector3:
 		aim = dir
 		# hurry only when pointing the right way and not already very fast
 		fm.throttle = clampf(1.0 - (fm.indicated_speed() - 300.0) * 0.01, 0.6, 1.0)
+		# somebody is running away at great speed: go after them
+		if foe.speed > 400.0 and dist > 2200.0 and dir.dot(-fm.basis.z) > 0.94 and dir.dot(foe.vel) > foe.speed * 0.5 and fm.speed < foe.speed + 40.0:
+			fm.throttle = 1.0
+			fm.boost_wish = true
 	else:
 		# match speed so it does not fly past
 		var closing := (fm.vel - foe.vel).dot(dir)

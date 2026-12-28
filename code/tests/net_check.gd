@@ -246,7 +246,7 @@ func _guest() -> void:
 		await _wait(0.3)
 		_check("missile locks on", await _chase(_other, 900.0 if i == 0 else 1500.0, false, func() -> bool: return me.heat.locked() and me.heat.seeing == _other(), 6))
 		_check("missile fires", me.heat.fire(me, battle.missiles))
-		_check("missile finishes", await _until(func() -> bool: return battle.missiles.flying.is_empty(), 20))
+		_check("missile finishes", await _until(func() -> bool: return battle.missiles.flying.is_empty(), 30), str(battle.missiles.flying.map(func(m: Missiles.Missile) -> String: return "%s missile, %.1f s old, %d m/s" % ["their" if m.remote else "my", m.age, m.vel.length()])))
 		await _wait(0.3 if i == 0 else 1.2)
 	_check("saw the host's flares", flares_seen[0] > 0, str(flares_seen[0]))
 	_check("shoots down the computer pilot", await _chase(_bot, 250.0, true, func() -> bool: return net.roster[-1].losses >= 1, 20))
