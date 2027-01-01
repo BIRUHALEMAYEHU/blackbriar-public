@@ -149,8 +149,4 @@ Windows 10 or 11, 64-bit. Free.
 
 </div>
 
-## About me
 
-I'm Biruh Alemayehu, and I made Blackbriar. If you're hiring, or just want to ask how something works, I'm happy to talk: [github.com/BIRUHALEMAYEHU](https://github.com/BIRUHALEMAYEHU).
-
-<sub>© 2026 Biruh Alemayehu. The game is free to play. The code is here to read, not to reuse: see [LICENSE](LICENSE). Made with Godot Engine (MIT), a WebRTC library and Kokoro voices (Apache 2.0).</sub>
